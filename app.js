@@ -466,6 +466,8 @@
       var map = {};
       (res.data || []).forEach(function (n) {
         var key = (n.author || "").trim().toLowerCase();
+        // Notes Claude writes are authored "Claude for [developer]"; count them toward that developer.
+        key = key.replace(/^claude for /, "");
         if (!key) return;
         if (!map[key] || n.note_date > map[key]) map[key] = n.note_date;
       });
