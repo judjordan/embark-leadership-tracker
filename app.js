@@ -1371,6 +1371,31 @@
     return html;
   }
 
+  // Names only: the people a developer is developing, in 5I order (earliest stage first),
+  // with Dropped / Paused people last and muted.
+  function developeeNamesFor(devName) {
+    if (state.people === null) return "";
+    var key = (devName || "").trim().toLowerCase();
+    var mine = (state.people || []).filter(function (p) { return (p.developer || "").trim().toLowerCase() === key; });
+    mine.sort(function (a, b) {
+      var ad = a.category === "Dropped" ? 1 : 0, bd = b.category === "Dropped" ? 1 : 0;
+      if (ad !== bd) return ad - bd;
+      var ai = ad ? 0 : STAGES.indexOf(boardColumn(a)), bi = bd ? 0 : STAGES.indexOf(boardColumn(b));
+      if (ai !== bi) return ai - bi;
+      return a.name.localeCompare(b.name);
+    });
+    if (mine.length === 0) {
+      return '<div style="font-size:13px; color:var(--muted); margin-top:6px;">No developees yet</div>';
+    }
+    return '<div style="display:flex; flex-direction:column; gap:2px; margin-top:8px; padding-left:12px; border-left:2px solid var(--border);">' +
+      mine.map(function (p) {
+        var dropped = p.category === "Dropped";
+        return '<button onclick="openPerson(' + qid(p.id) + ')" style="background:none; border:none; padding:5px 0; font:inherit; font-size:14.5px; color:' +
+          (dropped ? "var(--muted)" : "var(--ink)") + '; text-align:left; cursor:pointer;">' + esc(p.name) + "</button>";
+      }).join("") +
+      "</div>";
+  }
+
   function renderDevelopers() {
     var list = state.developers || [];
     var html = '<div class="detail">';
@@ -1400,6 +1425,7 @@
                 : "") +
           "</div>" +
           '<div class="devlist-lastnoted">Date last note entry made: ' + (lastDate ? esc(fmtDate(lastDate)) : "—") + "</div>" +
+          developeeNamesFor(d.name) +
           "</div>";
       }).join("");
     }
