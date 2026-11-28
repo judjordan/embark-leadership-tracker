@@ -114,6 +114,7 @@ header.topbar{
 .notes-top-actions{margin-bottom:12px;}
 .notes-top-actions .note-composer{margin-top:0;}
 .app-version{font-size:11.5px; color:var(--muted); margin-top:10px;}
+.dash-version{text-align:center; margin:18px 0 140px;}
 .quick-note-overlay{position:fixed; inset:0; z-index:40; background:rgba(33,30,26,.45); display:flex; align-items:flex-end; justify-content:center; padding:16px;}
 .quick-note-modal{width:100%; max-width:420px; background:var(--surface); border-radius:16px; padding:18px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow:var(--shadow);}
 .quick-note-modal .qn-label{display:block; font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:12px 0 6px;}
