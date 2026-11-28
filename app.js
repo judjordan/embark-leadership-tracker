@@ -1371,10 +1371,10 @@
     return html;
   }
 
-  // Names only: the people a developer is developing, in 5I order (earliest stage first),
-  // with Dropped / Paused people last and muted.
-  function developeeNamesFor(devName) {
-    if (state.people === null) return "";
+  // Developers board: one column per developer, scrolling sideways like the developee board.
+  // Each column lists only the names of the people that developer is developing, in 5I order
+  // (earliest stage first), with Dropped / Paused people last and muted.
+  function developeesOf(devName) {
     var key = (devName || "").trim().toLowerCase();
     var mine = (state.people || []).filter(function (p) { return (p.developer || "").trim().toLowerCase() === key; });
     mine.sort(function (a, b) {
@@ -1384,55 +1384,43 @@
       if (ai !== bi) return ai - bi;
       return a.name.localeCompare(b.name);
     });
-    if (mine.length === 0) {
-      return '<div style="font-size:13px; color:var(--muted); margin-top:6px;">No developees yet</div>';
-    }
-    return '<div style="display:flex; flex-direction:column; gap:2px; margin-top:8px; padding-left:12px; border-left:2px solid var(--border);">' +
-      mine.map(function (p) {
-        var dropped = p.category === "Dropped";
-        return '<button onclick="openPerson(' + qid(p.id) + ')" style="background:none; border:none; padding:5px 0; font:inherit; font-size:14.5px; color:' +
-          (dropped ? "var(--muted)" : "var(--ink)") + '; text-align:left; cursor:pointer;">' + esc(p.name) + "</button>";
-      }).join("") +
-      "</div>";
+    return mine;
   }
 
   function renderDevelopers() {
     var list = state.developers || [];
-    var html = '<div class="detail">';
-    html += '<div class="back-row"><button class="back-btn" onclick="openDashboard()">← Dashboard</button></div>';
-    html += '<h2 class="display" style="margin:6px 0 4px;">Developers</h2>';
-    html += '<p style="font-size:13px; color:var(--muted); margin:0 0 4px; line-height:1.5;">' +
-      (state.identity ? "Signed in as <b>" + esc(state.identity.name) + "</b>" + (state.identity.isAdmin ? " (admin)" : "") + "." : "") +
-      "</p>";
-    html += '<button class="back-link" style="padding:0 0 14px;" onclick="signOut()">Sign out</button>';
-    html += '<div class="dev-list">';
+    var header = '<div class="back-row"><button class="back-btn" onclick="openDashboard()">← Dashboard</button></div>' +
+      '<h2 class="display" style="margin:6px 18px 4px;">Developers</h2>';
     if (list.length === 0) {
-      html += '<div class="notes-empty">Loading…</div>';
-    } else {
-      html += list.map(function (d) {
-        var isYou = !!(state.identity && d.id === state.identity.devId);
-        var isNewDev = state.justAddedDeveloperId === d.id;
-        var canRemove = !!(state.identity && state.identity.isAdmin) && !d.is_admin;
-        var lastDate = state.lastNoted[d.name.trim().toLowerCase()];
-        return '<div class="devlist-row' + (isNewDev ? " is-new" : "") + '">' +
-          '<div class="devlist-row-top"><button class="devlist-name-btn" onclick="viewDeveloperPeople(' + qid(d.name) + ')">' + esc(d.name) + (isYou ? ' <span class="devlist-you">(you)</span>' : "") + "</button>" +
-          (isNewDev
-            ? '<span class="new-badge">Added</span>'
-            : d.is_admin
-              ? '<span class="devlist-lock">Admin · can’t remove</span>'
-              : canRemove
-                ? '<button class="devlist-delete" onclick="removeDeveloper(' + qid(d.id) + ')">Remove</button>'
-                : "") +
-          "</div>" +
-          '<div class="devlist-lastnoted">Date last note entry made: ' + (lastDate ? esc(fmtDate(lastDate)) : "—") + "</div>" +
-          developeeNamesFor(d.name) +
-          "</div>";
-      }).join("");
+      return header + '<div class="empty-state"><p>Loading…</p></div>';
     }
-    html += "</div>";
-    html += '<p style="font-size:12.5px; color:var(--muted); margin-top:16px; line-height:1.5;">New developers create their own account from the sign-in screen — there’s no name to add here ahead of time.</p>';
-    html += "</div>";
-    return html;
+    var isAdmin = !!(state.identity && state.identity.isAdmin);
+    var cols = list.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (d) {
+      var isYou = !!(state.identity && d.id === state.identity.devId);
+      var isNewDev = state.justAddedDeveloperId === d.id;
+      var mine = state.people === null ? [] : developeesOf(d.name);
+      var cards = state.people === null
+        ? '<div class="empty-col">Loading…</div>'
+        : mine.length
+          ? mine.map(function (p) {
+              var dropped = p.category === "Dropped";
+              return '<div class="card" onclick="openPerson(' + qid(p.id) + ')"' + (dropped ? ' style="opacity:.6;"' : "") + '>' +
+                '<div class="card-name">' + esc(p.name) + "</div></div>";
+            }).join("")
+          : '<div class="empty-col">No developees yet.</div>';
+      var extra = isNewDev
+        ? '<span class="new-badge">Added</span>'
+        : (isAdmin && !d.is_admin)
+          ? '<button class="devlist-delete" onclick="removeDeveloper(' + qid(d.id) + ')">Remove</button>'
+          : "";
+      return '<div class="column">' +
+        '<div class="column-head"><div class="column-title"><button class="devlist-name-btn" onclick="viewDeveloperPeople(' + qid(d.name) + ')">' + esc(d.name) +
+        (isYou ? ' <span class="devlist-you">(you)</span>' : "") + '</button></div><span class="count">' + (state.people === null ? "" : mine.length) + "</span></div>" +
+        (extra ? '<div style="padding:0 4px;">' + extra + "</div>" : "") +
+        '<div class="cards">' + cards + "</div>" +
+        "</div>";
+    });
+    return header + '<div class="board-wrap">' + cols.join("") + "</div>";
   }
 
   // ---------------- boot ----------------
