@@ -134,6 +134,7 @@
     deleteNoteConfirmId: null,
     newDeveloperError: "",
     lastNoted: {},
+    statsChangedAt: null,
     quickNoteOpen: false,
     quickNoteError: "",
     allNotes: null,
@@ -306,8 +307,19 @@
   };
 
   // ---------------- data: people ----------------
+  // Date the dashboard counts last changed (kept by the database in app_stats).
+  function refetchStatsDate() {
+    if (!sb) return;
+    sb.from("app_stats").select("stats_changed_at").eq("id", 1).maybeSingle().then(function (res) {
+      if (res.error || !res.data) return;
+      state.statsChangedAt = res.data.stats_changed_at;
+      if (state.view === "dashboard") render();
+    });
+  }
+
   function refetchPeople() {
     if (!sb) return;
+    refetchStatsDate();
     sb.from("people").select("*").order("created_at", { ascending: true }).then(function (res) {
       if (res.error) { state.dbUnavailable = true; render(); return; }
       state.people = res.data.map(rowToPerson);
@@ -337,6 +349,7 @@
   // ---------------- data: developers ----------------
   function refetchDevelopers() {
     if (!sb) return;
+    refetchStatsDate();
     sb.from("developers").select("*").order("created_at", { ascending: true }).then(function (res) {
       if (res.error) return;
       state.developers = res.data;
@@ -902,10 +915,12 @@
     var opsCount = people === null ? "…" : people.filter(function (p) { return p.track === "Ops" || p.track === "Both"; }).length;
     var sopsCount = people === null ? "…" : people.filter(function (p) { return p.track === "SOPS" || p.track === "Both"; }).length;
     var bothCount = people === null ? "…" : people.filter(function (p) { return p.track === "Both"; }).length;
-    var today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    var statsDate = state.statsChangedAt
+      ? new Date(state.statsChangedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+      : "…";
     var html = '<div class="dash">';
     html += '<hr class="dash-rule">';
-    html += '<div class="dash-heading">Current stats as of ' + esc(today) + "</div>";
+    html += '<div class="dash-heading">Current stats as of ' + esc(statsDate) + "</div>";
     html += '<div class="dash-stats">' +
       '<div class="stat-tile"><div class="stat-num">' + devCount + '</div><div class="stat-label">Developers</div></div>' +
       '<div class="stat-tile"><div class="stat-num">' + opsCount + '</div><div class="stat-label">OPS Developees</div></div>' +
