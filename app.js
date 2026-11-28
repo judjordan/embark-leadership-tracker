@@ -889,9 +889,9 @@
       '<h1>Embark Leadership Development Tracking</h1>' +
       '<div class="nav-grid">' +
       '<button class="nav-btn' + (state.view === "dashboard" ? " active" : "") + '" onclick="openDashboard()"><span aria-hidden="true">🏠</span> Dashboard</button>' +
+      '<button class="nav-btn' + (state.view === "guide" ? " active" : "") + '" onclick="openGuide()"><span aria-hidden="true">📖</span> Info</button>' +
       '<button class="nav-btn' + (state.view === "developers" ? " active" : "") + '" onclick="openDevelopers()"><span aria-hidden="true">🧑‍🤝‍🧑</span> Developers</button>' +
       '<button class="nav-btn' + (developeesActive ? " active" : "") + '" onclick="openBoard()"><span aria-hidden="true">📋</span> Developees</button>' +
-      '<button class="nav-btn' + (state.view === "guide" ? " active" : "") + '" onclick="openGuide()"><span aria-hidden="true">📖</span> Info</button>' +
       "</div>" +
       "</div></header>";
   }
@@ -902,13 +902,18 @@
     var opsCount = people === null ? "…" : people.filter(function (p) { return p.track === "Ops" || p.track === "Both"; }).length;
     var sopsCount = people === null ? "…" : people.filter(function (p) { return p.track === "SOPS" || p.track === "Both"; }).length;
     var bothCount = people === null ? "…" : people.filter(function (p) { return p.track === "Both"; }).length;
+    var today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
     var html = '<div class="dash">';
+    html += '<hr class="dash-rule">';
+    html += '<div class="dash-heading">Current stats as of ' + esc(today) + "</div>";
     html += '<div class="dash-stats">' +
       '<div class="stat-tile"><div class="stat-num">' + devCount + '</div><div class="stat-label">Developers</div></div>' +
       '<div class="stat-tile"><div class="stat-num">' + opsCount + '</div><div class="stat-label">OPS Developees</div></div>' +
       '<div class="stat-tile"><div class="stat-num">' + sopsCount + '</div><div class="stat-label">SOPS Developees</div></div>' +
       '<div class="stat-tile"><div class="stat-num">' + bothCount + '</div><div class="stat-label">Both OPS and SOPS</div></div>' +
       "</div>";
+    html += '<hr class="dash-rule">';
+    html += '<div class="dash-heading">Actions to take</div>';
     html += '<div class="dash-actions">';
 
     if (state.identity && state.identity.isAdmin) {
@@ -941,7 +946,7 @@
       html += '<button class="dash-action-btn" onclick="toggleDashNote(true)"><span class="icon" aria-hidden="true">📝</span> Add note to developee</button>';
     }
 
-    html += '<button class="dash-action-btn" onclick="openNotesFeed()"><span class="icon" aria-hidden="true">🗂️</span> Latest notes</button>';
+    html += '<button class="dash-action-btn" onclick="openNotesFeed()"><span class="icon" aria-hidden="true">🗂️</span> View latest notes on developees</button>';
 
     html += "</div>";
     html += '<p class="app-version dash-version">Version as of 28 Nov 2026</p>';
