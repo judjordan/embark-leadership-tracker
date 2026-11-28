@@ -17,6 +17,7 @@
   var STAGES = ["Identify", "Investigate", "Integrate", "Install", "Invest"];
   var CATEGORIES = ["Active", "Explore", "Dropped"];
   var CATEGORY_COLOR = { Active: "var(--accent)", Explore: "var(--warn)", Dropped: "var(--off)" };
+  var DROPPED_LABEL = "Dropped / Paused";
   var STAGE_COLOR = {
     Identify: "var(--stage-identify)", Investigate: "var(--stage-investigate)",
     Integrate: "var(--stage-integrate)", Install: "var(--stage-install)", Invest: "var(--stage-invest)"
@@ -130,6 +131,9 @@
     formError: "",
     peopleLoadTimedOut: false,
     deleteConfirmOpen: false,
+    dropConfirmOpen: false,
+    dropError: "",
+    currentStageHistory: null,
     deleteError: "",
     deleteNoteConfirmId: null,
     newDeveloperError: "",
@@ -383,6 +387,61 @@
     if (!state.developersChannel) subscribeDevelopers(); else refetchDevelopers();
   };
 
+  // Stage history: when each person entered their current 5I stage.
+  function refetchStageHistory(personId) {
+    if (!sb) return;
+    sb.from("stage_history").select("track, new_stage, changed_at, is_baseline").eq("person_id", personId)
+      .order("changed_at", { ascending: false }).then(function (res) {
+        if (res.error) return;
+        if (state.currentPersonId !== personId) return;
+        state.currentStageHistory = res.data || [];
+        if (state.view === "detail" && !state.suppressDetailRerender && !state.noteComposerOpen && !state.dropConfirmOpen) render();
+      });
+  }
+
+  function fmtShortDate(d) {
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  function stageSinceLine(p, field) {
+    var stage = p[field] || "Identify";
+    var hist = state.currentStageHistory;
+    if (!hist) return "";
+    var track = field === "stageOps" ? "ops" : "sops";
+    var row = null;
+    for (var i = 0; i < hist.length; i++) {
+      if (hist[i].track === track) { row = hist[i]; break; }
+    }
+    var start = null, atLeast = false;
+    if (row && !row.is_baseline && row.new_stage === stage) {
+      start = new Date(row.changed_at);
+    } else if (stage === "Identify" && p.createdAt) {
+      start = new Date(p.createdAt);
+    } else if (row) {
+      start = new Date(row.changed_at);
+      atLeast = true;
+    }
+    if (!start) return "";
+    var days = Math.max(0, Math.floor((Date.now() - start.getTime()) / 86400000));
+    return '<div class="stage-since">In ' + esc(stage) + " since " + (atLeast ? "at least " : "") + esc(fmtShortDate(start)) +
+      " · " + days + (days === 1 ? " day" : " days") + "</div>";
+  }
+
+  // The column a person sits in: Dropped / Paused, or their further-along 5I stage.
+  function boardColumn(p) {
+    if (p.category === "Dropped") return DROPPED_LABEL;
+    var ops = (p.track === "Ops" || p.track === "Both") ? STAGES.indexOf(p.stageOps || "Identify") : -1;
+    var sops = (p.track === "SOPS" || p.track === "Both") ? STAGES.indexOf(p.stageSops || "Identify") : -1;
+    var idx = Math.max(ops, sops, 0);
+    return STAGES[idx];
+  }
+
+  function trackLabel(track) {
+    if (track === "Both") return "OPS · SOPS";
+    if (track === "SOPS") return "SOPS";
+    return "OPS";
+  }
+
   function subscribeNotes(personId) {
     if (state.notesChannel) { sb.removeChannel(state.notesChannel); state.notesChannel = null; }
     state.currentNotes = null;
@@ -450,10 +509,13 @@
     state.noteComposerOpen = false;
     state.deleteConfirmOpen = false;
     state.deleteError = "";
+    state.dropConfirmOpen = false;
+    state.dropError = "";
     state.deleteNoteConfirmId = null;
     state.justAddedNoteId = null;
     render();
     subscribeNotes(id);
+    refetchStageHistory(id);
   };
   window.openAddForm = function () {
     state.view = "add";
@@ -462,6 +524,11 @@
   };
   window.openGuide = function () {
     state.view = "guide";
+    render();
+  };
+  window.openGuide5I = function () {
+    state.view = "guide";
+    state.guideTab = "fivei";
     render();
   };
   window.openDevelopers = function () {
@@ -653,7 +720,9 @@
     if ("education" in patch) row.education = patch.education;
     if ("category" in patch) row.category = patch.category;
     if ("developingToward" in patch) row.developing_toward = patch.developingToward;
-    sb.from("people").update(row).eq("id", id).then(function () {});
+    sb.from("people").update(row).eq("id", id).then(function () {
+      if (("stageOps" in patch || "stageSops" in patch || "track" in patch) && state.currentPersonId === id) refetchStageHistory(id);
+    });
   }
 
   window.onFieldBlur = function (id, field, el) {
@@ -729,6 +798,40 @@
     });
   };
 
+  window.toggleDropConfirm = function (open) {
+    state.dropConfirmOpen = open;
+    state.dropError = "";
+    render();
+    if (open) {
+      var ta = document.getElementById("drop-reason");
+      if (ta) ta.focus();
+    }
+  };
+
+  window.confirmDropPerson = function (id) {
+    var ta = document.getElementById("drop-reason");
+    var reason = ta ? ta.value.trim() : "";
+    if (!reason) { state.dropError = "Please give a reason."; render(); return; }
+    if (!sb) return;
+    var author = state.identity ? state.identity.name : "Unknown";
+    var noteRow = { person_id: id, author: author, note_date: localDateStr(new Date()), body: "Dropped / Paused: " + reason };
+    sb.from("notes").insert(noteRow).select().single().then(function (res) {
+      if (res.error) { state.dropError = "Couldn't save the reason. Try again."; render(); return; }
+      state.dropConfirmOpen = false;
+      state.dropError = "";
+      if (res.data) state.currentNotes = [rowToNote(res.data)].concat(state.currentNotes || []);
+      updatePerson(id, { category: "Dropped" });
+    });
+  };
+
+  window.returnToPipeline = function (id) {
+    var person = findPerson(id);
+    if (!person) return;
+    var col = boardColumn({ category: "", track: person.track, stageOps: person.stageOps, stageSops: person.stageSops });
+    var cat = (col === "Identify" || col === "Investigate") ? "Explore" : "Active";
+    updatePerson(id, { category: cat });
+  };
+
   window.toggleDeleteConfirm = function (open) {
     state.deleteConfirmOpen = open;
     state.deleteError = "";
@@ -767,7 +870,7 @@
     var name = document.getElementById("f-name").value.trim();
     var developer = document.getElementById("f-developer").value.trim();
     var track = document.getElementById("f-track").value;
-    var category = document.getElementById("f-category").value;
+    var category = "Explore";
     var developingToward = document.getElementById("f-toward").value.trim();
 
     if (!name || !developer) {
@@ -986,22 +1089,27 @@
         ? '<div class="empty-state"><h2 class="display">No one yet</h2><p>' + esc(state.boardFilterName) + ' isn’t developing anyone yet.</p></div>'
         : '<div class="empty-state"><h2 class="display">No one here yet</h2><p>Add the first person you’re developing to get started.</p><button class="btn" onclick="openAddForm()">+ Add person</button></div>';
     } else {
-      body = '<div class="board-wrap">' + CATEGORIES.map(function (cat) {
-        var col = people.filter(function (p) { return p.category === cat; });
-        return '<div class="column">' +
-          '<div class="column-head"><div class="column-title"><span class="dot" style="background:' + CATEGORY_COLOR[cat] + '"></span>' + cat + '</div><span class="count">' + col.length + "</span></div>" +
-          '<div class="cards">' + (col.length ? col.map(renderCard).join("") : '<div class="empty-col">No one in ' + cat + ".</div>") + "</div>" +
+      body = '<div class="board-wrap">' + STAGES.concat([DROPPED_LABEL]).map(function (colName) {
+        var col = people.filter(function (p) { return boardColumn(p) === colName; })
+          .sort(function (a, b) { return a.name.localeCompare(b.name); });
+        var isDrop = colName === DROPPED_LABEL;
+        var color = isDrop ? "var(--off)" : STAGE_COLOR[colName];
+        var empty = isDrop ? "No one dropped or paused." : "No one in " + colName + ".";
+        return '<div class="column' + (isDrop ? " column-dropped" : "") + '">' +
+          '<div class="column-head"><div class="column-title"><span class="dot" style="background:' + color + '"></span>' + esc(colName) + '</div><span class="count">' + col.length + "</span></div>" +
+          '<div class="cards">' + (col.length ? col.map(renderCard).join("") : '<div class="empty-col">' + empty + "</div>") + "</div>" +
           "</div>";
       }).join("") + "</div>";
     }
-    return header + body + '<div class="fab-wrap fab-wrap-right"><div class="fab-label">Add developee</div><button class="fab" onclick="openAddForm()" aria-label="Add developee">+</button></div>';
+    var infoBtn = '<div class="board-info-row"><button class="board-info-btn" onclick="openGuide5I()"><span aria-hidden="true">📖</span> Click here for 5I explanation</button></div>';
+    return header + infoBtn + body + '<div class="fab-wrap fab-wrap-right"><div class="fab-label">Add developee</div><button class="fab" onclick="openAddForm()" aria-label="Add developee">+</button></div>';
   }
 
   function renderCard(p) {
     var showDev = state.boardScope === "all" && !state.boardFilterName;
     return '<div class="card" onclick="openPerson(' + qid(p.id) + ')">' +
       '<div class="card-name">' + esc(p.name) + "</div>" +
-      '<div class="card-meta"><span class="pill">' + esc(p.track || "") + "</span></div>" +
+      '<div class="card-meta"><span class="pill">' + esc(trackLabel(p.track)) + "</span></div>" +
       (showDev ? '<div class="card-dev">' + esc(p.developer || "") + "</div>" : "") +
       "</div>";
   }
@@ -1012,7 +1120,7 @@
       '<div class="field-control chip-select-wrap"><span class="dot" style="background:' + STAGE_COLOR[val] + '"></span>' +
       '<select class="chip-select" onchange="onStageChange(' + qid(p.id) + "," + qid(field) + ',this)">' +
       STAGES.map(function (s) { return '<option value="' + s + '"' + (s === val ? " selected" : "") + ">" + s + "</option>"; }).join("") +
-      "</select></div></div>";
+      "</select></div></div>" + stageSinceLine(p, field);
   }
 
   function renderDetail() {
@@ -1057,11 +1165,9 @@
     }).join("");
     html += "</div></div>";
 
-    html += '<div class="section"><div class="section-label">Category &amp; goal</div>';
-    html += '<div class="field-row"><div class="field-label">Category (Active/Explore/Dropped)</div><div class="field-control chip-select-wrap"><span class="dot" style="background:' + CATEGORY_COLOR[p.category] + '"></span><select class="chip-select" onchange="onCategoryChange(' + idJs + ',this)">' +
-      CATEGORIES.map(function (c) { return '<option value="' + c + '"' + (c === p.category ? " selected" : "") + ">" + c + "</option>"; }).join("") +
-      "</select></div></div>";
-    html += '<div class="field-block"><div class="field-label">Developing toward</div><textarea class="free-textarea" rows="2" placeholder="e.g. SERVE Team Director" onfocus="setTextFocus(true)" onblur="setTextFocus(false);onFieldBlur(' + idJs + ",'developingToward',this)\">" + esc(p.developingToward || "") + "</textarea></div>";
+    html += '<div class="section"><div class="section-label">Developing toward</div>';
+    if (p.category === "Dropped") html += '<div class="dropped-banner">' + esc(DROPPED_LABEL) + ": not on the active 5I board.</div>";
+    html += '<div class="field-block"><textarea class="free-textarea" rows="2" placeholder="e.g. SERVE Team Director" onfocus="setTextFocus(true)" onblur="setTextFocus(false);onFieldBlur(' + idJs + ",'developingToward',this)\">" + esc(p.developingToward || "") + "</textarea></div>";
     html += "</div>";
 
     var canSeeNotes = !!(state.identity && (state.identity.isAdmin || (p.developer || "").trim().toLowerCase() === state.identity.name.trim().toLowerCase()));
@@ -1098,6 +1204,16 @@
     html += "</div>";
 
     html += '<div class="section danger-section">';
+    if (p.category === "Dropped") {
+      html += '<button class="drop-btn" onclick="returnToPipeline(' + idJs + ')">↩ Return to pipeline</button>';
+    } else if (state.dropConfirmOpen) {
+      html += '<div class="danger-confirm"><p>Why is ' + esc(p.name) + ' being dropped or paused? This is saved as a dated note.</p>' +
+        '<textarea id="drop-reason" class="free-textarea" rows="2" placeholder="e.g. Paused for work schedule until spring"></textarea>' +
+        (state.dropError ? '<div class="error-text">' + esc(state.dropError) + "</div>" : "") +
+        '<div class="composer-actions"><button class="btn ghost" onclick="toggleDropConfirm(false)">Cancel</button><button class="btn" onclick="confirmDropPerson(' + idJs + ')">Mark as dropped / paused</button></div></div>';
+    } else {
+      html += '<button class="drop-btn" onclick="toggleDropConfirm(true)">⏸ Mark as dropped / paused</button>';
+    }
     if (state.deleteConfirmOpen) {
       html += '<div class="danger-confirm"><p>Delete ' + esc(p.name) + '? This removes their record and all notes — it can’t be undone.</p>' +
         '<div class="composer-actions"><button class="btn ghost" onclick="toggleDeleteConfirm(false)">Cancel</button><button class="btn danger" onclick="confirmDeletePerson(' + idJs + ')">Delete person</button></div></div>';
@@ -1123,8 +1239,7 @@
     html += '<div class="form-field"><label>Track (OPS/SOPS/Both)</label><div class="select-wrap"><select id="f-track">' +
       TRACKS.map(function (t) { return '<option value="' + t + '">' + t + "</option>"; }).join("") + "</select></div></div>";
 
-    html += '<div class="form-field"><label>Category (Active/Explore/Dropped)</label><div class="select-wrap"><select id="f-category">' +
-      CATEGORIES.map(function (c) { return '<option value="' + c + '"' + (c === "Active" ? " selected" : "") + ">" + c + "</option>"; }).join("") + "</select></div></div>";
+    html += '<div class="hint" style="margin:-4px 0 12px;">New people start at Identify on their track.</div>';
 
     html += '<div class="form-field"><label>Education completed</label><div class="checkbox-grid">' +
       EDU_FIELDS.map(function (pair) { return '<label class="check-pill"><input type="checkbox" id="f-edu-' + pair[0] + '"> ' + pair[1] + "</label>"; }).join("") + "</div></div>";
