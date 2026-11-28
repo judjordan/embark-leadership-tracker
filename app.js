@@ -375,7 +375,7 @@
     state.currentNotes = null;
     if (!sb) return;
     function refetchNotes() {
-      sb.from("notes").select("*").eq("person_id", personId).order("created_at", { ascending: true }).then(function (res) {
+      sb.from("notes").select("*").eq("person_id", personId).order("created_at", { ascending: false }).then(function (res) {
         if (res.error) return;
         state.currentNotes = res.data.map(rowToNote);
         if (!state.noteComposerOpen && !state.suppressDetailRerender) render();
@@ -510,12 +510,16 @@
         personId: p.id, personName: p.name,
         hasNote: !!n,
         date: n ? n.note_date : null,
+        createdAt: n ? n.created_at : null,
         text: n ? n.body : null,
         author: n ? n.author : null
       };
     });
     list.sort(function (a, b) {
-      if (a.hasNote && b.hasNote) return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0);
+      if (a.hasNote && b.hasNote) {
+        if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+        return a.createdAt < b.createdAt ? 1 : (a.createdAt > b.createdAt ? -1 : 0);
+      }
       if (a.hasNote !== b.hasNote) return a.hasNote ? -1 : 1;
       return a.personName.localeCompare(b.personName);
     });
@@ -705,7 +709,7 @@
     sb.from("notes").insert(noteRow).select().single().then(function (res) {
       if (!res.error && res.data) {
         if (!state.currentNotes) state.currentNotes = [];
-        state.currentNotes = state.currentNotes.concat([rowToNote(res.data)]);
+        state.currentNotes = [rowToNote(res.data)].concat(state.currentNotes);
       }
       state.noteComposerOpen = false;
       render();
@@ -806,7 +810,7 @@
 
   function renderQuickNoteFab() {
     if (state.quickNoteOpen) return renderQuickNoteModal();
-    return '<button class="fab fab-note" onclick="toggleQuickNote(true)" aria-label="Add note">+</button>';
+    return '<div class="fab-wrap fab-wrap-left"><div class="fab-label">Quick add note on developee</div><button class="fab" onclick="toggleQuickNote(true)" aria-label="Quick add note on developee">+</button></div>';
   }
 
   function renderQuickNoteModal() {
@@ -898,16 +902,12 @@
     var opsCount = people === null ? "…" : people.filter(function (p) { return p.track === "Ops" || p.track === "Both"; }).length;
     var sopsCount = people === null ? "…" : people.filter(function (p) { return p.track === "SOPS" || p.track === "Both"; }).length;
     var bothCount = people === null ? "…" : people.filter(function (p) { return p.track === "Both"; }).length;
-    var investigateCount = people === null ? "…" : people.filter(function (p) { return p.stageOps === "Investigate" || p.stageSops === "Investigate"; }).length;
-    var integrateCount = people === null ? "…" : people.filter(function (p) { return p.stageOps === "Integrate" || p.stageSops === "Integrate"; }).length;
     var html = '<div class="dash">';
     html += '<div class="dash-stats">' +
       '<div class="stat-tile"><div class="stat-num">' + devCount + '</div><div class="stat-label">Developers</div></div>' +
       '<div class="stat-tile"><div class="stat-num">' + opsCount + '</div><div class="stat-label">OPS Developees</div></div>' +
       '<div class="stat-tile"><div class="stat-num">' + sopsCount + '</div><div class="stat-label">SOPS Developees</div></div>' +
       '<div class="stat-tile"><div class="stat-num">' + bothCount + '</div><div class="stat-label">Both OPS and SOPS</div></div>' +
-      '<div class="stat-tile"><div class="stat-num">' + investigateCount + '</div><div class="stat-label">Number of Investigates</div></div>' +
-      '<div class="stat-tile"><div class="stat-num">' + integrateCount + '</div><div class="stat-label">Number of Integrates</div></div>' +
       "</div>";
     html += '<div class="dash-actions">';
 
@@ -972,7 +972,7 @@
           "</div>";
       }).join("") + "</div>";
     }
-    return header + body + '<button class="fab" onclick="openAddForm()" aria-label="Add person">+</button>';
+    return header + body + '<div class="fab-wrap fab-wrap-right"><div class="fab-label">Add developee</div><button class="fab" onclick="openAddForm()" aria-label="Add developee">+</button></div>';
   }
 
   function renderCard(p) {
@@ -1045,6 +1045,16 @@
     var canSeeNotes = !!(state.identity && (state.identity.isAdmin || (p.developer || "").trim().toLowerCase() === state.identity.name.trim().toLowerCase()));
 
     html += '<div class="section"><div class="section-label">Notes</div>';
+    if (canSeeNotes) {
+      html += '<div class="notes-top-actions">';
+      if (state.noteComposerOpen) {
+        html += '<div class="note-composer"><textarea id="note-textarea" placeholder="What happened? What’s next?" onfocus="setTextFocus(true)" onblur="setTextFocus(false)"></textarea>' +
+          '<div class="composer-actions"><button class="btn ghost" onclick="toggleNoteComposer(false)">Cancel</button><button class="btn" onclick="saveNote(' + idJs + ')">Save note</button></div></div>';
+      } else {
+        html += '<button class="add-note-btn" onclick="toggleNoteComposer(true)">+ Add note</button>';
+      }
+      html += '</div>';
+    }
     if (!canSeeNotes) {
       html += '<div class="notes-locked"><span class="icon" aria-hidden="true">🔒</span><p>Notes are private.</p></div>';
     } else if (state.currentNotes === null) {
@@ -1062,14 +1072,6 @@
           (confirming ? '<div class="note-delete-confirm">Delete this note? <button class="btn ghost" onclick="toggleDeleteNoteConfirm(null)">Cancel</button><button class="btn danger" onclick="confirmDeleteNote(' + noteIdJs + ')">Delete</button></div>' : "") +
           "</div>";
       }).join("") + "</div>";
-    }
-    if (canSeeNotes) {
-      if (state.noteComposerOpen) {
-        html += '<div class="note-composer"><textarea id="note-textarea" placeholder="What happened? What’s next?" onfocus="setTextFocus(true)" onblur="setTextFocus(false)"></textarea>' +
-          '<div class="composer-actions"><button class="btn ghost" onclick="toggleNoteComposer(false)">Cancel</button><button class="btn" onclick="saveNote(' + idJs + ')">Save note</button></div></div>';
-      } else {
-        html += '<button class="add-note-btn" onclick="toggleNoteComposer(true)">+ Add note</button>';
-      }
     }
     html += "</div>";
 
@@ -1266,6 +1268,7 @@
     }
     html += "</div>";
     html += '<p style="font-size:12.5px; color:var(--muted); margin-top:16px; line-height:1.5;">New developers create their own account from the sign-in screen — there’s no name to add here ahead of time.</p>';
+    html += '<p class="app-version">Version 28 Nov 2026</p>';
     html += "</div>";
     return html;
   }
