@@ -31,7 +31,7 @@ body{
   -webkit-tap-highlight-color:transparent;
   padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);
 }
-#app{max-width:640px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column;}
+#app{width:100%; max-width:none; margin:0 auto; min-height:100vh; display:flex; flex-direction:column;}
 
 h1,h2,h3,.display{font-family:"Fraunces",Georgia,serif; text-wrap:balance;}
 .mono{font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums;}
@@ -376,3 +376,21 @@ select.chip-select{
 .pos-row b{color:var(--ink); font-weight:600;}
 .pill-temp{color:var(--warn); border-color:var(--warn); background:var(--warn-soft);}
 .pos-source{font-size:12px; color:var(--muted); margin-top:14px; line-height:1.5;}
+
+/* ---------- fit any screen (tablet, laptop, desktop) ---------- */
+.pos-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:8px;}
+.pos-grid .pos-card{margin-bottom:0;}
+@media (min-width:700px){
+  header.topbar{padding:14px 28px 12px;}
+  .nav-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));}
+  .nav-center{grid-column:auto; width:auto; justify-self:stretch;}
+  .header-greeting{padding:14px 28px 0;}
+  .dash{padding:22px 28px 130px;}
+  .dash-stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px;}
+  .dash-actions{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px;}
+  .detail{padding:6px 28px 100px;}
+  .board-wrap{scroll-snap-type:none; padding:20px 28px; gap:16px;}
+  .column{flex:1 1 0; min-width:165px; max-width:none;}
+  .dev-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); column-gap:32px;}
+  .notes-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); column-gap:32px;}
+}
