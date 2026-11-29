@@ -394,3 +394,13 @@ select.chip-select{
   .dev-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); column-gap:32px;}
   .notes-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); column-gap:32px;}
 }
+
+/* move rules under the 5I button */
+.move-rules{margin:8px 18px 4px; padding:14px 16px; background:var(--accent-soft); border-radius:14px;}
+.move-rules h3{margin:0 0 8px; font-size:14.5px; font-weight:700;}
+.move-rules ol{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px;}
+.move-rules li{display:flex; gap:10px; align-items:baseline; font-size:13.5px; line-height:1.45;}
+.move-rules .mv{flex:0 0 auto; font-weight:700; white-space:nowrap;}
+.move-rules .mv .arr{color:var(--muted); font-weight:400; padding:0 3px;}
+@media (max-width:520px){ .move-rules li{flex-direction:column; gap:2px;} }
+@media (min-width:700px){ .move-rules{margin:8px 28px 4px;} .move-rules .mv{min-width:190px;} }
