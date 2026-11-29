@@ -1164,7 +1164,13 @@
       }).join("") + "</div>";
     }
     var infoBtn = '<div class="board-info-row"><button class="board-info-btn" onclick="openGuide5I()"><span aria-hidden="true">📖</span> Click here for 5I explanation</button></div>';
-    return header + infoBtn + body + '<div class="fab-wrap fab-wrap-right"><div class="fab-label">Add developee</div><button class="fab" onclick="openAddForm()" aria-label="Add developee">+</button></div>';
+    var moveRules = '<div class="move-rules"><h3>Move people when:</h3><ol>' +
+      '<li><span class="mv">Identify<span class="arr">&rarr;</span>Investigate</span><span>Developee is scheduled to initially meet with you.</span></li>' +
+      '<li><span class="mv">Investigate<span class="arr">&rarr;</span>Integrate</span><span>Developee is meeting with you regularly.</span></li>' +
+      '<li><span class="mv">Integrate<span class="arr">&rarr;</span>Install</span><span>Developee is in the position and performing.</span></li>' +
+      '<li><span class="mv">Install<span class="arr">&rarr;</span>Invest</span><span>Developee feels, in your opinion, that they will work in the position, and they have a regularly scheduled follow-up meeting with you.</span></li>' +
+      "</ol></div>";
+    return header + infoBtn + moveRules + body + '<div class="fab-wrap fab-wrap-right"><div class="fab-label">Add developee</div><button class="fab" onclick="openAddForm()" aria-label="Add developee">+</button></div>';
   }
 
   function renderCard(p) {
