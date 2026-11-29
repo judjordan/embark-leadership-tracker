@@ -404,3 +404,10 @@ select.chip-select{
 .move-rules .mv .arr{color:var(--muted); font-weight:400; padding:0 3px;}
 @media (max-width:520px){ .move-rules li{flex-direction:column; gap:2px;} }
 @media (min-width:700px){ .move-rules{margin:8px 28px 4px;} .move-rules .mv{min-width:190px;} }
+
+/* Fixes from iPad review: keep the quick-add buttons off the content, and cap the quad chart size */
+.board-wrap{padding-bottom:110px;}
+@media (min-width:700px){
+  .board-wrap{padding-bottom:110px;}
+  .quad-svg{max-width:560px; max-height:70vh; margin:18px auto; display:block;}
+}
