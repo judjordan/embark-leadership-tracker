@@ -54,13 +54,13 @@ header.topbar{
 .nav-btn{
   display:flex; align-items:center; justify-content:center; gap:5px; padding:9px 6px; border-radius:999px;
   border:1px solid var(--border); background:var(--surface); color:var(--ink); font-size:12.5px; font-weight:600; cursor:pointer;
-  overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0;
+  min-width:0; min-height:38px; text-align:center; line-height:1.15;
 }
 .nav-btn:active{background:var(--surface-2);}
 .nav-btn.active{background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
 
 /* ---------- dashboard ---------- */
-.dash{padding:18px 18px 40px;}
+.dash{padding:18px 18px 130px;}
 .header-greeting{font-size:18px; font-weight:600; color:var(--ink); padding:14px 18px 0; text-align:center;}
 .header-signout{background:none; border:none; padding:0; font:inherit; font-size:15px; font-weight:600; color:var(--accent); cursor:pointer; text-decoration:underline; text-underline-offset:2px;}
 .dash-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px;}
@@ -285,7 +285,7 @@ select.chip-select{
 
 /* ---------- info / guide ---------- */
 .info-page{padding-bottom:60px;}
-.info-tabs{display:flex; gap:6px; padding:2px 0 18px; overflow-x:auto;}
+.info-tabs{display:flex; flex-wrap:wrap; gap:8px 6px; padding:2px 0 18px;}
 .info-tab{
   flex:none; padding:9px 14px; border-radius:999px; border:1px solid var(--border); background:var(--surface);
   color:var(--muted); font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap;
@@ -363,3 +363,16 @@ select.chip-select{
 .stage-since{font-size:12.5px; color:var(--accent); margin:-4px 0 8px; text-align:right;}
 .drop-btn{display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font:inherit; font-size:13.5px; cursor:pointer; margin-bottom:12px;}
 .dropped-banner{font-size:13px; color:var(--muted); background:var(--surface-2); border-radius:10px; padding:8px 10px; margin-bottom:10px;}
+
+/* ---------- resources descriptions, open positions ---------- */
+.info-defn{background:var(--accent-soft); border-radius:12px; padding:12px 14px; font-size:14px; line-height:1.5; margin-bottom:14px; color:var(--ink);}
+.nav-center{grid-column:1 / -1; width:calc(50% - 4px); justify-self:center;}
+.pos-intro{font-size:13.5px; color:var(--muted); margin:0 0 4px;}
+.pos-section{font-size:12px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--muted); margin:18px 0 8px;}
+.pos-card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:8px; box-shadow:var(--shadow);}
+.pos-top{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+.pos-name{font-family:"Fraunces",Georgia,serif; font-weight:600; font-size:16.5px;}
+.pos-row{font-size:13px; margin-top:6px; color:var(--muted); line-height:1.45;}
+.pos-row b{color:var(--ink); font-weight:600;}
+.pill-temp{color:var(--warn); border-color:var(--warn); background:var(--warn-soft);}
+.pos-source{font-size:12px; color:var(--muted); margin-top:14px; line-height:1.5;}
