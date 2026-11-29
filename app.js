@@ -77,7 +77,7 @@
     { name: "Weekend Services Planning", area: "Weekend Services", status: "Open", candidates: "None" },
     { name: "Guest Integration", area: "MAD", status: "Open. Claude carries most of the work with a person overseeing it.", candidates: "None" },
     { name: "Disciples Making Disciples", area: "Reach Your World", status: "Open", candidates: "None" },
-    { name: "Freedom", area: "Discipleship", status: "Open", candidates: "Earl Wiggins (in Freedom training with Jud, Tuesday mornings)" }
+    { name: "Freedom", area: "Discipleship", status: "Open", candidates: "None" }
   ];
 
   var SPIRITUAL_LEVELS = [
@@ -1430,8 +1430,8 @@
     html += '<div class="back-row"><button class="back-btn" onclick="openDashboard()">← Dashboard</button></div>';
     html += '<h2 class="display" style="margin:6px 0 6px;">Open positions</h2>';
     html += '<p class="pos-intro">' + POSITIONS.length + ' open positions. The first ' + pri.length + ' are equal priority.</p>';
-    html += '<div class="pos-section">Priority positions</div>' + pri.map(positionCard).join("");
-    html += '<div class="pos-section">Open, not yet prioritized</div>' + rest.map(positionCard).join("");
+    html += '<div class="pos-section">Priority positions</div><div class="pos-grid">' + pri.map(positionCard).join("") + "</div>";
+    html += '<div class="pos-section">Open, not yet prioritized</div><div class="pos-grid">' + rest.map(positionCard).join("") + "</div>";
     html += '<p class="pos-source">Filled from the Leadership Pipeline Tracker. Last updated ' + esc(POSITIONS_AS_OF) + '.</p>';
     html += "</div>";
     return html;
