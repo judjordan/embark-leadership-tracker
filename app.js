@@ -24,6 +24,62 @@
   };
   var EDU_FIELDS = [["sl1", "SL1.0"], ["freedom", "Freedom"], ["theology", "Theology"], ["htgg", "How to teach Gospel"]];
 
+  var FIVE_CS_DESC = "The five requirements for serving on an Embark team, and how you are evaluated once you are on it: Character, Commitment, Competence, Chemistry, and Call.";
+  var LEVELS_DESC = "A way to describe where a person is spiritually, from Level 1 (Not Interested) to Level 5 (Disciple-Maker). It helps us meet people where they are and help them take the next step.";
+  var FIVE_IS_DESC = "Embark’s five-phase process for finding, training, and keeping leaders: Identify, Investigate, Integrate, Install, and Invest.";
+  var FIVE_CS = [
+    { key: "c1", num: "1", name: "Character", body:
+      "<p><b>Character is who you are as a person.</b> What we expect:</p>" +
+      "<ul><li><b>Be teachable.</b> Welcome constructive criticism and use it to grow. Don’t get defensive or resist it.</li>" +
+      "<li><b>Be transparent.</b> What you do when no one is looking is the same as what you do when people can see you.</li>" +
+      "<li><b>Be honest.</b> Don’t lie or tell half-truths to protect yourself or to look smart and competent.</li>" +
+      "<li><b>Be humble.</b> Serve without needing to be seen, give credit to others, and be willing to do the unglamorous work.</li>" +
+      "<li><b>Grow spiritually.</b> Spend time growing in your relationship with God, on your own and with others.</li>" +
+      "<li><b>Respect the team leader’s role.</b> The team leader is responsible for making the final calls.</li>" +
+      "<li><b>Stay composed under pressure.</b> When something goes wrong, keep a level head and help fix it.</li>" +
+      "<li><b>Be able to say no.</b> Communicate clearly what you can and can’t take on.</li></ul>" +
+      "<p>Being unteachable and lying are the two character issues that lead to removal from the team.</p>" },
+    { key: "c2", num: "2", name: "Commitment", body:
+      "<p><b>A committed team member shows by their actions that they are committed to the team.</b> What we expect:</p>" +
+      "<ul><li><b>Show up on time and prepared.</b> Consistent lateness is disrespectful to the team. It tells your teammates you don’t value their time.</li>" +
+      "<li><b>Be dedicated.</b> When you are called on, get there and get to work. Within reason, give your time and energy to get the job done. That includes attending the trainings your team leader sets.</li>" +
+      "<li><b>Be dependable.</b> Do what you commit to do, and follow through on what you say you will do. Your team leader and teammates should never have to wonder whether your part will get done.</li>" +
+      "<li><b>Communicate.</b> Keep your teammates and team leader informed. If you will be late or can’t do something, tell them as soon as you know and give a real reason. Enter your blockout dates in Planning Center as far ahead as possible so your team leader can schedule the team.</li></ul>" },
+    { key: "c3", num: "3", name: "Competence", body:
+      "<p><b>A competent team member shows the skill the job requires.</b> Someone on the worship team needs the singing or playing ability to do the job well. A Kids teacher needs to be able to manage a classroom. An AVL operator needs to be able to run the board.</p>" +
+      "<p>What we expect:</p>" +
+      "<ul><li><b>Be proficient in your skill.</b></li>" +
+      "<li><b>Show sapience.</b> Think a situation through, read the room correctly, and make the right call at the right time.</li></ul>" },
+    { key: "c4", num: "4", name: "Chemistry", body:
+      "<p><b>Chemistry is being able to work well with your team and teammates.</b> Most of us have been on a team with someone who was difficult to work with. That one person hurts team morale and keeps the team from working well. Conflict on a team is inevitable. How you handle it matters.</p>" +
+      "<p>What we expect:</p>" +
+      "<ul><li><b>Be a team player.</b> Your concern is the team’s success, not yourself. Leave your own agenda at the door.</li>" +
+      "<li><b>Handle conflict directly.</b> When you have a conflict with someone, talk with that person directly, right away. Don’t talk to others about them, and don’t engage in dark conversations. If you don’t know what a dark conversation is, ask, and you will be taught. If talking directly doesn’t resolve it, bring in your team leader.</li>" +
+      "<li><b>Be tactful and respectful</b> in how you deal with others.</li></ul>" },
+    { key: "c5", num: "5", name: "Call", body:
+      "<p><b>Call is a strong sense that God is placing you in this position.</b> If you are living out Character, Commitment, Competence, and Chemistry well, you are most likely called to the position.</p>" +
+      "<p>A call is usually confirmed by three things:</p>" +
+      "<ol><li>It feels right in you.</li><li>Others can confirm it.</li><li>Doors are supernaturally opened or closed.</li></ol>" }
+  ];
+
+  // Open positions shown on the Open positions screen.
+  // Copied from the Leadership Pipeline Tracker. Update POSITIONS_AS_OF when this list changes.
+  var POSITIONS_AS_OF = "28 Nov 2026";
+  var POSITIONS = [
+    { name: "Weekend Services", area: "Weekend Services", status: "Open", candidates: "None", priority: true },
+    { name: "Environment", area: "Weekend Services", status: "Open", candidates: "None", priority: true },
+    { name: "Service Direction", area: "Weekend Services", status: "Open", candidates: "None", priority: true },
+    { name: "First Steps", area: "MAD", status: "Filled temporarily by Rachel Carter. Needs a permanent leader.", temp: true, candidates: "None", priority: true },
+    { name: "Serve Teams", area: "MAD", status: "Filled temporarily by Rene Smith. Needs a permanent leader.", temp: true, candidates: "None", priority: true },
+    { name: "Facilities", area: "Admin", status: "Filled temporarily by Jeremy. Needs a permanent leader.", temp: true, candidates: "None", priority: true },
+    { name: "MAD", area: "MAD", status: "Open", candidates: "None" },
+    { name: "Admin", area: "Admin", status: "Open", candidates: "None" },
+    { name: "Weekend Services Planning", area: "Weekend Services", status: "Open", candidates: "None" },
+    { name: "Guest Integration", area: "MAD", status: "Open. Claude carries most of the work with a person overseeing it.", candidates: "None" },
+    { name: "Disciples Making Disciples", area: "Reach Your World", status: "Open", candidates: "None" },
+    { name: "Freedom", area: "Discipleship", status: "Open", candidates: "Earl Wiggins (in Freedom training with Jud, Tuesday mornings)" }
+  ];
+
   var SPIRITUAL_LEVELS = [
     { level: "L1", name: "Not Interested", body:
       "<p>The not interested person is someone who either has no real knowledge of and belief in Jesus or was once connected to church and, for whatever reason, has since walked away (de-churched). They are not currently seeking Jesus or looking to approach faith. This person is most likely to show up on Christmas or Easter, most often dragged by a family member. In short, they have no real spiritual interest.</p>" },
@@ -526,6 +582,10 @@
     state.view = "guide";
     render();
   };
+  window.openPositions = function () {
+    state.view = "positions";
+    render();
+  };
   window.openGuide5I = function () {
     state.view = "guide";
     state.guideTab = "fivei";
@@ -920,6 +980,7 @@
     else if (state.view === "guide") html += renderGuide();
     else if (state.view === "developers") html += renderDevelopers();
     else if (state.view === "notesFeed") html += renderNotesFeed();
+    else if (state.view === "positions") html += renderPositions();
     if (state.identity) html += renderQuickNoteFab();
     app.innerHTML = html;
   }
@@ -1005,9 +1066,10 @@
       '<h1>Embark Leadership Development Tracking</h1>' +
       '<div class="nav-grid">' +
       '<button class="nav-btn' + (state.view === "dashboard" ? " active" : "") + '" onclick="openDashboard()"><span aria-hidden="true">🏠</span> Dashboard</button>' +
-      '<button class="nav-btn' + (state.view === "guide" ? " active" : "") + '" onclick="openGuide()"><span aria-hidden="true">📖</span> Info</button>' +
-      '<button class="nav-btn' + (state.view === "developers" ? " active" : "") + '" onclick="openDevelopers()"><span aria-hidden="true">🧑‍🤝‍🧑</span> List of Developers with Developees</button>' +
-      '<button class="nav-btn' + (developeesActive ? " active" : "") + '" onclick="openBoard()"><span aria-hidden="true">📋</span> List of Developees by 5I</button>' +
+      '<button class="nav-btn' + (state.view === "guide" ? " active" : "") + '" onclick="openGuide()"><span aria-hidden="true">📖</span> Resources</button>' +
+      '<button class="nav-btn nav-center' + (state.view === "positions" ? " active" : "") + '" onclick="openPositions()"><span aria-hidden="true">📌</span> Open positions</button>' +
+      '<button class="nav-btn' + (state.view === "developers" ? " active" : "") + '" onclick="openDevelopers()"><span aria-hidden="true">🧑‍🤝‍🧑</span> Developer List</button>' +
+      '<button class="nav-btn' + (developeesActive ? " active" : "") + '" onclick="openBoard()"><span aria-hidden="true">📋</span> Developee List</button>' +
       "</div>" +
       "</div></header>";
   }
@@ -1076,7 +1138,7 @@
     var people = visiblePeople();
     var header = "";
     if (state.boardFilterName) {
-      header = '<div class="back-row"><button class="back-btn" onclick="openDevelopers()">← Developers</button></div>' +
+      header = '<div class="back-row"><button class="back-btn" onclick="openDevelopers()">← Developer List</button></div>' +
         '<h2 class="display" style="margin:6px 18px 4px;">' + esc(state.boardFilterName) + '’s developees</h2>';
     }
     var body;
@@ -1126,13 +1188,13 @@
   function renderDetail() {
     var p = findPerson(state.currentPersonId);
     if (!p) {
-      return '<div class="detail"><div class="back-row"><button class="back-btn" onclick="goBoard()">← Developees</button></div><div class="empty-state"><p>This person isn’t available.</p></div></div>';
+      return '<div class="detail"><div class="back-row"><button class="back-btn" onclick="goBoard()">← Developee List</button></div><div class="empty-state"><p>This person isn’t available.</p></div></div>';
     }
     var edu = p.education || {};
     var idJs = qid(p.id);
 
     var html = '<div class="detail">';
-    html += '<div class="back-row"><button class="back-btn" onclick="goBoard()">← Developees</button></div>';
+    html += '<div class="back-row"><button class="back-btn" onclick="goBoard()">← Developee List</button></div>';
 
     html += '<div class="detail-head">';
     html += '<div class="field-name"><input type="text" value="' + esc(p.name) + '" onfocus="setTextFocus(true)" onblur="setTextFocus(false);onFieldBlur(' + idJs + ",'name',this)\"></div>";
@@ -1230,7 +1292,7 @@
   function renderAddForm() {
     var defaultDeveloper = state.identity ? state.identity.name : "";
     var html = '<div class="form-wrap">';
-    html += '<div class="back-row"><button class="back-btn" onclick="goBoard()">← Developees</button></div>';
+    html += '<div class="back-row"><button class="back-btn" onclick="goBoard()">← Developee List</button></div>';
     html += '<h2 class="display" style="margin:6px 0 2px;">Add person</h2>';
 
     html += '<div class="form-field"><label>Name</label><input id="f-name" type="text" placeholder="Full name"></div>';
@@ -1317,11 +1379,11 @@
   function renderGuide() {
     var html = '<div class="detail info-page">';
     html += '<div class="back-row"><button class="back-btn" onclick="openDashboard()">← Dashboard</button></div>';
-    html += '<h2 class="display" style="margin:6px 0 14px;">Leadership Development Guide</h2>';
+    html += '<h2 class="display" style="margin:6px 0 14px;">Resources</h2>';
 
     html += '<div class="info-tabs">' +
-      ["quad", "levels", "fivei"].map(function (t) {
-        var labels = { quad: "OPS / SOPS Quad", levels: "Spiritual Levels", fivei: "The 5Is" };
+      ["quad", "levels", "fivei", "fivec"].map(function (t) {
+        var labels = { quad: "OPS / SOPS Quad", levels: "The 5 Spiritual Levels", fivei: "The 5Is", fivec: "The 5Cs" };
         return '<button class="info-tab' + (state.guideTab === t ? " active" : "") + '" onclick="setGuideTab(' + qid(t) + ')">' + labels[t] + "</button>";
       }).join("") + "</div>";
 
@@ -1338,11 +1400,39 @@
         "</div></div>" +
         "</div>";
     } else if (state.guideTab === "levels") {
+      html += '<div class="info-defn">' + esc(LEVELS_DESC) + "</div>";
       html += '<div class="info-section">' + accordion(SPIRITUAL_LEVELS, state.guideOpen, "level", "name", function (item) { return '<span class="accordion-badge">' + item.level + "</span>"; }) + "</div>";
+    } else if (state.guideTab === "fivec") {
+      html += '<div class="info-defn">' + esc(FIVE_CS_DESC) + "</div>";
+      html += '<div class="info-section">' + accordion(FIVE_CS, state.guideOpen, "key", "name", function (item) { return '<span class="accordion-badge">' + item.num + "</span>"; }) + "</div>";
     } else {
+      html += '<div class="info-defn">' + esc(FIVE_IS_DESC) + "</div>";
       html += '<div class="info-section">' + accordion(FIVE_IS_INFO, state.guideOpen, "key", "name") + "</div>";
     }
 
+    html += "</div>";
+    return html;
+  }
+
+  function positionCard(p) {
+    return '<div class="pos-card">' +
+      '<div class="pos-top"><div class="pos-name">' + esc(p.name) + '</div><span class="pill">' + esc(p.area) + "</span></div>" +
+      '<div class="pos-row"><b>Status:</b> ' + (p.temp ? '<span class="pill pill-temp">Temporary</span> ' : "") + esc(p.status) + "</div>" +
+      '<div class="pos-row"><b>Size needed:</b> unknown</div>' +
+      '<div class="pos-row"><b>Leading candidates:</b> ' + esc(p.candidates) + "</div>" +
+      "</div>";
+  }
+
+  function renderPositions() {
+    var pri = POSITIONS.filter(function (p) { return p.priority; });
+    var rest = POSITIONS.filter(function (p) { return !p.priority; });
+    var html = '<div class="detail info-page">';
+    html += '<div class="back-row"><button class="back-btn" onclick="openDashboard()">← Dashboard</button></div>';
+    html += '<h2 class="display" style="margin:6px 0 6px;">Open positions</h2>';
+    html += '<p class="pos-intro">' + POSITIONS.length + ' open positions. The first ' + pri.length + ' are equal priority.</p>';
+    html += '<div class="pos-section">Priority positions</div>' + pri.map(positionCard).join("");
+    html += '<div class="pos-section">Open, not yet prioritized</div>' + rest.map(positionCard).join("");
+    html += '<p class="pos-source">Filled from the Leadership Pipeline Tracker. Last updated ' + esc(POSITIONS_AS_OF) + '.</p>';
     html += "</div>";
     return html;
   }
@@ -1389,8 +1479,8 @@
 
   function renderDevelopers() {
     var list = state.developers || [];
-    var header = '<div class="back-row"><button class="back-btn" onclick="openDashboard()">← Dashboard</button></div>' +
-      '<h2 class="display" style="margin:6px 18px 4px;">Developers</h2>';
+    var header = '<div style="padding:0 18px;"><div class="back-row"><button class="back-btn" onclick="openDashboard()">← Dashboard</button></div>' +
+      '<h2 class="display" style="margin:6px 0 4px;">Developer List</h2></div>';
     if (list.length === 0) {
       return header + '<div class="empty-state"><p>Loading…</p></div>';
     }
