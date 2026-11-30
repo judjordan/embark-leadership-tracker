@@ -63,22 +63,9 @@
   ];
 
   // Open positions shown on the Open positions screen.
-  // Copied from the Leadership Pipeline Tracker. Update POSITIONS_AS_OF when this list changes.
-  var POSITIONS_AS_OF = "28 Nov 2026";
-  var POSITIONS = [
-    { name: "Weekend Services", area: "Weekend Services", status: "Open", candidates: "None", priority: true },
-    { name: "Environment", area: "Weekend Services", status: "Open", candidates: "None", priority: true },
-    { name: "Service Direction", area: "Weekend Services", status: "Open", candidates: "None", priority: true },
-    { name: "First Steps", area: "MAD", status: "Filled temporarily by Rachel Carter. Needs a permanent leader.", temp: true, candidates: "None", priority: true },
-    { name: "Serve Teams", area: "MAD", status: "Filled temporarily by Rene Smith. Needs a permanent leader.", temp: true, candidates: "None", priority: true },
-    { name: "Facilities", area: "Admin", status: "Filled temporarily by Jeremy. Needs a permanent leader.", temp: true, candidates: "None", priority: true },
-    { name: "MAD", area: "MAD", status: "Open", candidates: "None" },
-    { name: "Admin", area: "Admin", status: "Open", candidates: "None" },
-    { name: "Weekend Services Planning", area: "Weekend Services", status: "Open", candidates: "None" },
-    { name: "Guest Integration", area: "MAD", status: "Open. Claude carries most of the work with a person overseeing it.", candidates: "None" },
-    { name: "Disciples Making Disciples", area: "Reach Your World", status: "Open", candidates: "None" },
-    { name: "Freedom", area: "Discipleship", status: "Open", candidates: "None" }
-  ];
+  // Read from the positions table in the database, which Claude keeps matching the Leadership Pipeline Tracker.
+  var POSITIONS = null;
+  var POSITIONS_ERROR = "";
 
   var SPIRITUAL_LEVELS = [
     { level: "L1", name: "Not Interested", body:
@@ -585,7 +572,30 @@
   window.openPositions = function () {
     state.view = "positions";
     render();
+    loadPositions();
   };
+
+  function loadPositions() {
+    if (!sb) return;
+    sb.from("positions").select("*").order("sort_order", { ascending: true }).then(function (res) {
+      if (res.error) { POSITIONS_ERROR = res.error.message || "Could not load open positions."; }
+      else { POSITIONS = res.data || []; POSITIONS_ERROR = ""; }
+      if (state.view === "positions") render();
+    });
+  }
+
+  function positionStem(name) {
+    return String(name || "").toLowerCase().replace(/s$/, "");
+  }
+
+  function developingTowardNames(p) {
+    if (!state.people) return [];
+    var stem = positionStem(p.name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    var re = new RegExp("\\b" + stem + "s?\\b", "i");
+    return state.people.filter(function (x) {
+      return x.category !== "Dropped" && x.developing_toward && re.test(x.developing_toward);
+    }).map(function (x) { return x.name; }).sort();
+  }
   window.openGuide5I = function () {
     state.view = "guide";
     state.guideTab = "fivei";
@@ -1424,12 +1434,19 @@
     return '<div class="pos-card">' +
       '<div class="pos-top"><div class="pos-name">' + esc(p.name) + '</div><span class="pill">' + esc(p.area) + "</span></div>" +
       '<div class="pos-row"><b>Status:</b> ' + (p.temp ? '<span class="pill pill-temp">Temporary</span> ' : "") + esc(p.status) + "</div>" +
-      '<div class="pos-row"><b>Size needed:</b> unknown</div>' +
-      '<div class="pos-row"><b>Leading candidates:</b> ' + esc(p.candidates) + "</div>" +
+      '<div class="pos-row"><b>Size needed:</b> ' + esc(p.size_needed || "unknown") + "</div>" +
+      '<div class="pos-row"><b>Leading candidates:</b> ' + esc(p.leading_candidates || "none") + "</div>" +
+      '<div class="pos-row"><b>Description recorded:</b> ' + (p.has_description ? "Yes" : "Not yet") + "</div>" +
+      (function () { var n = developingTowardNames(p); return n.length ? '<div class="pos-row"><b>Developing toward it in the app:</b> ' + esc(n.join(", ")) + "</div>" : ""; })() +
       "</div>";
   }
 
   function renderPositions() {
+    if (POSITIONS === null) {
+      return '<div class="detail info-page"><div class="back-row"><button class="back-btn" onclick="openDashboard()">← Dashboard</button></div>' +
+        '<h2 class="display" style="margin:6px 0 6px;">Open positions</h2><p class="pos-intro">' + (POSITIONS_ERROR ? esc(POSITIONS_ERROR) : "Loading…") + "</p></div>";
+    }
+    var asOf = POSITIONS.reduce(function (m, p) { return p.updated_at && p.updated_at > m ? p.updated_at : m; }, "");
     var pri = POSITIONS.filter(function (p) { return p.priority; });
     var rest = POSITIONS.filter(function (p) { return !p.priority; });
     var html = '<div class="detail info-page">';
@@ -1438,7 +1455,7 @@
     html += '<p class="pos-intro">' + POSITIONS.length + ' open positions. The first ' + pri.length + ' are equal priority.</p>';
     html += '<div class="pos-section">Priority positions</div><div class="pos-grid">' + pri.map(positionCard).join("") + "</div>";
     html += '<div class="pos-section">Open, not yet prioritized</div><div class="pos-grid">' + rest.map(positionCard).join("") + "</div>";
-    html += '<p class="pos-source">Filled from the Leadership Pipeline Tracker. Last updated ' + esc(POSITIONS_AS_OF) + '.</p>';
+    html += '<p class="pos-source">Kept matching the Leadership Pipeline Tracker. Last updated ' + (asOf ? fmtDate(asOf.slice(0, 10)) : "unknown") + '.</p>';
     html += "</div>";
     return html;
   }
