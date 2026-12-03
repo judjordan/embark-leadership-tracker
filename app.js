@@ -66,6 +66,7 @@
   // Read from the positions table in the database, which Claude keeps matching the Leadership Pipeline Tracker.
   var POSITIONS = null;
   var POSITIONS_ERROR = "";
+  var POSITION_SUMMARIES = {};
 
   var SPIRITUAL_LEVELS = [
     { level: "L1", name: "Not Interested", body:
@@ -577,10 +578,16 @@
 
   function loadPositions() {
     if (!sb) return;
+    sb.from("position_summaries").select("*").then(function (r) {
+      if (r.error) return;
+      POSITION_SUMMARIES = {};
+      (r.data || []).forEach(function (s) { POSITION_SUMMARIES[s.position_id] = s; });
+      if (state.view === "positions" || state.view === "positionDetail") render();
+    });
     sb.from("positions").select("*").order("sort_order", { ascending: true }).then(function (res) {
       if (res.error) { POSITIONS_ERROR = res.error.message || "Could not load open positions."; }
       else { POSITIONS = res.data || []; POSITIONS_ERROR = ""; }
-      if (state.view === "positions") render();
+      if (state.view === "positions" || state.view === "positionDetail") render();
     });
   }
 
@@ -991,6 +998,7 @@
     else if (state.view === "developers") html += renderDevelopers();
     else if (state.view === "notesFeed") html += renderNotesFeed();
     else if (state.view === "positions") html += renderPositions();
+    else if (state.view === "positionDetail") html += renderPositionDetail();
     if (state.identity) html += renderQuickNoteFab();
     app.innerHTML = html;
   }
@@ -1077,7 +1085,7 @@
       '<div class="nav-grid">' +
       '<button class="nav-btn' + (state.view === "dashboard" ? " active" : "") + '" onclick="openDashboard()"><span aria-hidden="true">🏠</span> Dashboard</button>' +
       '<button class="nav-btn' + (state.view === "guide" ? " active" : "") + '" onclick="openGuide()"><span aria-hidden="true">📖</span> Resources</button>' +
-      '<button class="nav-btn nav-center' + (state.view === "positions" ? " active" : "") + '" onclick="openPositions()"><span aria-hidden="true">📌</span> Open positions</button>' +
+      '<button class="nav-btn nav-center' + ((state.view === "positions" || state.view === "positionDetail") ? " active" : "") + '" onclick="openPositions()"><span aria-hidden="true">📌</span> Open positions</button>' +
       '<button class="nav-btn' + (state.view === "developers" ? " active" : "") + '" onclick="openDevelopers()"><span aria-hidden="true">🧑‍🤝‍🧑</span> Developer List</button>' +
       '<button class="nav-btn' + (developeesActive ? " active" : "") + '" onclick="openBoard()"><span aria-hidden="true">📋</span> Developee List</button>' +
       "</div>" +
@@ -1431,12 +1439,13 @@
   }
 
   function positionCard(p) {
-    return '<div class="pos-card">' +
+    return '<div class="pos-card" style="cursor:pointer;" onclick="openPosition(' + qid(p.id) + ')">' +
       '<div class="pos-top"><div class="pos-name">' + esc(p.name) + '</div><span class="pill">' + esc(p.area) + "</span></div>" +
       '<div class="pos-row"><b>Status:</b> ' + (p.temp ? '<span class="pill pill-temp">Temporary</span> ' : "") + esc(p.status) + "</div>" +
       '<div class="pos-row"><b>Size needed:</b> ' + esc(p.size_needed || "unknown") + "</div>" +
       '<div class="pos-row"><b>Leading candidates:</b> ' + esc(p.leading_candidates || "none") + "</div>" +
       '<div class="pos-row"><b>Description recorded:</b> ' + (p.has_description ? "Yes" : "Not yet") + "</div>" +
+      '<div class="pos-row" style="color:var(--accent);font-weight:600;">See position summary &rsaquo;</div>' +
       (function () { var n = developingTowardNames(p); return n.length ? '<div class="pos-row"><b>Developing toward it in the app:</b> ' + esc(n.join(", ")) + "</div>" : ""; })() +
       "</div>";
   }
@@ -1456,6 +1465,52 @@
     html += '<div class="pos-section">Priority positions</div><div class="pos-grid">' + pri.map(positionCard).join("") + "</div>";
     html += '<div class="pos-section">Open, not yet prioritized</div><div class="pos-grid">' + rest.map(positionCard).join("") + "</div>";
     html += '<p class="pos-source">Kept matching the Leadership Pipeline Tracker. Last updated ' + (asOf ? fmtDate(asOf.slice(0, 10)) : "unknown") + '.</p>';
+    html += "</div>";
+    return html;
+  }
+
+  window.openPosition = function (id) {
+    state.view = "positionDetail";
+    state.currentPositionId = id;
+    render();
+    window.scrollTo(0, 0);
+  };
+
+  var SUMMARY_FIELDS = [
+    ["purpose", "1. Purpose"],
+    ["relationship_or_task", "2. Relationship or task oriented"],
+    ["size_needed", "3. Size needed"],
+    ["ops_or_sops", "4. OPS or SOPS"],
+    ["skills", "5. Skills needed"],
+    ["ready_made_or_developed", "6. Ready made or developed in the position"],
+    ["requirements", "7. Requirements"],
+    ["time_needed", "8. Time needed"],
+    ["reports_to", "9. Reports to"]
+  ];
+
+  function renderPositionDetail() {
+    var p = (POSITIONS || []).filter(function (x) { return x.id === state.currentPositionId; })[0];
+    var back = '<div class="back-row"><button class="back-btn" onclick="openPositions()">← Open positions</button></div>';
+    if (!p) {
+      return '<div class="detail info-page">' + back + '<div class="empty-state"><p>This position isn’t available.</p></div></div>';
+    }
+    var s = POSITION_SUMMARIES[p.id];
+    var html = '<div class="detail info-page">' + back;
+    html += '<h2 class="display" style="margin:6px 0 8px;">' + esc(p.name) + "</h2>";
+    html += '<div class="pos-row"><span class="pill">' + esc(p.area) + "</span></div>";
+    html += '<div class="pos-row"><b>Status:</b> ' + (p.temp ? '<span class="pill pill-temp">Temporary</span> ' : "") + esc(p.status) + "</div>";
+    if (!p.has_description) {
+      html += '<p style="margin:16px 0 0;line-height:1.5;"><b>No description yet.</b></p>';
+    } else if (!s) {
+      html += '<p style="margin:16px 0 0;line-height:1.5;">A description has been recorded for this position. Its summary has not been written yet.</p>';
+    } else {
+      SUMMARY_FIELDS.forEach(function (f) {
+        html += '<div class="section-label" style="margin-top:16px;">' + esc(f[1]) + "</div>" +
+          '<p style="margin:4px 0 0;line-height:1.5;">' + esc(s[f[0]] || "Not said") + "</p>";
+      });
+    }
+    var stamp = s ? s.updated_at : p.updated_at;
+    html += '<p class="pos-source" style="margin-top:20px;">Last updated ' + (stamp ? fmtDate(stamp.slice(0, 10)) : "unknown") + ".</p>";
     html += "</div>";
     return html;
   }
