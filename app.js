@@ -67,6 +67,8 @@
   var POSITIONS = null;
   var POSITIONS_ERROR = "";
   var POSITION_SUMMARIES = {};
+  // Positions kept out of the Open positions screen (they stay in the database).
+  var HIDDEN_POSITIONS = ["MAD", "Admin", "Weekend Services Planning"];
 
   var SPIRITUAL_LEVELS = [
     { level: "L1", name: "Not Interested", body:
@@ -600,7 +602,7 @@
     var stem = positionStem(p.name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     var re = new RegExp("\\b" + stem + "s?\\b", "i");
     return state.people.filter(function (x) {
-      return x.category !== "Dropped" && x.developing_toward && re.test(x.developing_toward);
+      return x.category !== "Dropped" && x.developingToward && re.test(x.developingToward);
     }).map(function (x) { return x.name; }).sort();
   }
   window.openGuide5I = function () {
@@ -1455,15 +1457,20 @@
       return '<div class="detail info-page"><div class="back-row"><button class="back-btn" onclick="openDashboard()">← Dashboard</button></div>' +
         '<h2 class="display" style="margin:6px 0 6px;">Open positions</h2><p class="pos-intro">' + (POSITIONS_ERROR ? esc(POSITIONS_ERROR) : "Loading…") + "</p></div>";
     }
-    var asOf = POSITIONS.reduce(function (m, p) { return p.updated_at && p.updated_at > m ? p.updated_at : m; }, "");
-    var pri = POSITIONS.filter(function (p) { return p.priority; });
-    var rest = POSITIONS.filter(function (p) { return !p.priority; });
+    var openOnes = POSITIONS.filter(function (p) {
+      return HIDDEN_POSITIONS.indexOf(p.name) === -1 && !/^closed/i.test(p.status || "");
+    });
+    var asOf = openOnes.reduce(function (m, p) { return p.updated_at && p.updated_at > m ? p.updated_at : m; }, "");
+    var pri = openOnes.filter(function (p) { return p.priority; });
+    var rest = openOnes.filter(function (p) { return !p.priority; });
     var html = '<div class="detail info-page">';
     html += '<div class="back-row"><button class="back-btn" onclick="openDashboard()">← Dashboard</button></div>';
     html += '<h2 class="display" style="margin:6px 0 6px;">Open positions</h2>';
-    html += '<p class="pos-intro">' + POSITIONS.length + ' open positions. The first ' + pri.length + ' are equal priority.</p>';
+    html += '<p class="pos-intro">' + openOnes.length + ' open positions. ' + (rest.length ? 'The first ' + pri.length + ' are equal priority.' : 'All are equal priority.') + '</p>';
     html += '<div class="pos-section">Priority positions</div><div class="pos-grid">' + pri.map(positionCard).join("") + "</div>";
-    html += '<div class="pos-section">Open, not yet prioritized</div><div class="pos-grid">' + rest.map(positionCard).join("") + "</div>";
+    if (rest.length) {
+      html += '<div class="pos-section">Open, not yet prioritized</div><div class="pos-grid">' + rest.map(positionCard).join("") + "</div>";
+    }
     html += '<p class="pos-source">Kept matching the Leadership Pipeline Tracker. Last updated ' + (asOf ? fmtDate(asOf.slice(0, 10)) : "unknown") + '.</p>';
     html += "</div>";
     return html;
